@@ -1,0 +1,16 @@
+{
+  "name": "ffmpeg-audio-editor",
+  "version": "1.0.0",
+  "description": "FFmpeg 기반 오디오 편집 GUI 프로그램",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "keywords": ["ffmpeg", "audio", "editor"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^40.0.0"
+  }
+}

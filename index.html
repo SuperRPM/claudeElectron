@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FFmpeg 오디오 편집기</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎵 FFmpeg 오디오 편집기</h1>
+    </header>
+
+    <main>
+      <!-- 드래그 앤 드롭 영역 -->
+      <div id="dropZone" class="drop-zone">
+        <div class="drop-icon">📁</div>
+        <p class="drop-text">오디오 파일을 여기에 드래그하세요</p>
+        <p class="drop-hint">또는 클릭하여 파일 선택</p>
+      </div>
+      <input type="file" id="fileInput" accept="audio/*" style="display: none;">
+
+      <!-- 선택된 파일 정보 -->
+      <div id="fileInfo" class="file-info" style="display: none;">
+        <span class="file-label">선택된 파일:</span>
+        <span id="fileName" class="file-name"></span>
+      </div>
+
+      <!-- 시간 설정 -->
+      <div class="time-section">
+        <div class="time-input-group">
+          <label>시작 시간</label>
+          <div class="time-inputs">
+            <input type="number" id="startHour" min="0" max="23" value="0" placeholder="00">
+            <span>:</span>
+            <input type="number" id="startMinute" min="0" max="59" value="0" placeholder="00">
+            <span>:</span>
+            <input type="number" id="startSecond" min="0" max="59" value="0" placeholder="00">
+          </div>
+        </div>
+
+        <div class="time-input-group">
+          <label>종료 시간</label>
+          <div class="time-inputs">
+            <input type="number" id="endHour" min="0" max="23" value="0" placeholder="00">
+            <span>:</span>
+            <input type="number" id="endMinute" min="0" max="59" value="0" placeholder="00">
+            <span>:</span>
+            <input type="number" id="endSecond" min="0" max="59" value="0" placeholder="00">
+          </div>
+        </div>
+      </div>
+
+      <!-- 출력 경로 -->
+      <div class="output-section">
+        <label>출력 경로</label>
+        <div class="output-path-group">
+          <input type="text" id="outputPath" class="output-path" readonly>
+          <button id="browseBtn" class="browse-btn">찾아보기</button>
+        </div>
+      </div>
+
+      <!-- 편집 버튼 -->
+      <button id="editBtn" class="edit-btn" disabled>편집 시작</button>
+
+      <!-- 진행 상황 -->
+      <div id="progressSection" class="progress-section" style="display: none;">
+        <div class="progress-label">진행 상황</div>
+        <div class="progress-bar-container">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+        <div id="progressText" class="progress-text">0%</div>
+      </div>
+
+      <!-- 상태 메시지 -->
+      <div id="statusMessage" class="status-message"></div>
+    </main>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
