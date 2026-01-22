@@ -1,7 +1,15 @@
 let selectedFile = null;
 let outputDirectory = null;
+let selectedPdfFile = null;
+let pdfOutputDirectory = null;
 
-// DOM 요소
+// 공통 DOM 요소
+const audioTab = document.getElementById('audioTab');
+const pdfTab = document.getElementById('pdfTab');
+const audioSection = document.getElementById('audioSection');
+const pdfSection = document.getElementById('pdfSection');
+
+// 오디오 편집 DOM 요소
 const dropZone = document.getElementById('dropZone');
 const fileInput = document.getElementById('fileInput');
 const fileInfo = document.getElementById('fileInfo');
@@ -24,6 +32,17 @@ const progressBar = document.getElementById('progressBar');
 const progressText = document.getElementById('progressText');
 const statusMessage = document.getElementById('statusMessage');
 
+// PDF 압축 DOM 요소
+const pdfDropZone = document.getElementById('pdfDropZone');
+const pdfFileInfo = document.getElementById('pdfFileInfo');
+const pdfFileName = document.getElementById('pdfFileName');
+const qualitySelect = document.getElementById('qualitySelect');
+const pdfOutputPath = document.getElementById('pdfOutputPath');
+const pdfOutputSection = document.getElementById('pdfOutputSection');
+const compressBtn = document.getElementById('compressBtn');
+const pdfProgressSection = document.getElementById('pdfProgressSection');
+const pdfStatusMessage = document.getElementById('pdfStatusMessage');
+
 // FFmpeg 설치 확인
 window.electronAPI.checkFfmpeg().then(isInstalled => {
   if (!isInstalled) {
@@ -33,7 +52,7 @@ window.electronAPI.checkFfmpeg().then(isInstalled => {
 
 // 드래그 앤 드롭 이벤트
 dropZone.addEventListener('click', async () => {
-  const filePath = await window.electronAPI.selectFile();
+  const filePath = await window.electronAPI.selectFile('audio');
 
   if (filePath) {
     // 파일 경로에서 파일명 추출
@@ -236,3 +255,163 @@ function showStatus(type, message) {
   statusMessage.innerHTML = message.replace(/\n/g, '<br>');
   statusMessage.style.display = 'block';
 }
+
+function showPdfStatus(type, message) {
+  pdfStatusMessage.className = 'status-message ' + type;
+  pdfStatusMessage.innerHTML = message.replace(/\n/g, '<br>');
+  pdfStatusMessage.style.display = 'block';
+}
+
+// ==================== PDF 압축 기능 ====================
+
+// Ghostscript 설치 확인
+window.electronAPI.checkGhostscript().then(result => {
+  if (!result.installed) {
+    showPdfStatus('error', '⚠️ Ghostscript가 설치되어 있지 않습니다. C:\\gs\\bin\\gswin64c.exe 경로에 설치해주세요.');
+  }
+});
+
+// 탭 전환
+audioTab.addEventListener('click', () => {
+  audioTab.classList.add('active');
+  pdfTab.classList.remove('active');
+  audioSection.style.display = 'block';
+  pdfSection.style.display = 'none';
+});
+
+pdfTab.addEventListener('click', () => {
+  pdfTab.classList.add('active');
+  audioTab.classList.remove('active');
+  pdfSection.style.display = 'block';
+  audioSection.style.display = 'none';
+});
+
+// PDF 드래그 앤 드롭 이벤트
+pdfDropZone.addEventListener('click', async () => {
+  const filePath = await window.electronAPI.selectFile('pdf');
+
+  if (filePath) {
+    const fileName = filePath.split(/[\\/]/).pop();
+    const file = { path: filePath, name: fileName };
+    handlePdfFileSelect(file);
+  }
+});
+
+pdfDropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  pdfDropZone.classList.add('drag-over');
+});
+
+pdfDropZone.addEventListener('dragleave', () => {
+  pdfDropZone.classList.remove('drag-over');
+});
+
+pdfDropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  pdfDropZone.classList.remove('drag-over');
+
+  const files = e.dataTransfer.files;
+  if (files.length > 0) {
+    const file = files[0];
+
+    if (file.path) {
+      const fileObj = { path: file.path, name: file.name };
+      handlePdfFileSelect(fileObj);
+    } else {
+      showPdfStatus('error', '⚠️ 파일 경로를 가져올 수 없습니다. 드롭 영역을 클릭하여 파일을 선택해주세요.');
+    }
+  }
+});
+
+// PDF 파일 선택 처리
+async function handlePdfFileSelect(file) {
+  // PDF 파일 검증
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  if (ext !== 'pdf') {
+    showPdfStatus('error', '⚠️ PDF 파일만 선택할 수 있습니다.');
+    return;
+  }
+
+  let filePath = file.path;
+
+  if (!filePath) {
+    showPdfStatus('error', '⚠️ 파일 경로를 가져올 수 없습니다. 드롭 영역을 클릭하여 파일을 선택해주세요.');
+    return;
+  }
+
+  selectedPdfFile = filePath;
+  pdfFileName.textContent = file.name;
+  pdfFileInfo.style.display = 'flex';
+
+  // 출력 경로를 프로젝트 디렉토리의 compactpdf 폴더로 설정
+  const projectPath = await window.electronAPI.getProjectPath();
+  pdfOutputDirectory = projectPath + (projectPath.includes('\\') ? '\\' : '/') + 'compactpdf';
+  pdfOutputPath.value = pdfOutputDirectory;
+  pdfOutputSection.style.display = 'block';
+
+  // 압축 버튼 활성화
+  compressBtn.disabled = false;
+
+  showPdfStatus('info', '✓ PDF 파일이 선택되었습니다. 압축 품질을 선택하고 압축을 시작하세요.\n출력: ./compactpdf 폴더');
+}
+
+// PDF 압축 시작
+compressBtn.addEventListener('click', async () => {
+  if (!selectedPdfFile) {
+    showPdfStatus('error', '⚠️ PDF 파일을 선택해주세요.');
+    return;
+  }
+
+  if (!pdfOutputDirectory) {
+    showPdfStatus('error', '⚠️ 출력 경로를 선택해주세요.');
+    return;
+  }
+
+  // UI 상태 변경
+  compressBtn.disabled = true;
+  pdfProgressSection.style.display = 'block';
+  pdfStatusMessage.style.display = 'none';
+
+  const quality = qualitySelect.value;
+
+  try {
+    showPdfStatus('info', '⏳ PDF 압축 중입니다. 잠시만 기다려주세요...');
+
+    // PDF 압축 실행
+    const result = await window.electronAPI.compressPdf({
+      inputPath: selectedPdfFile,
+      quality: quality,
+      outputPath: pdfOutputDirectory
+    });
+
+    // 완료
+    pdfProgressSection.style.display = 'none';
+
+    showPdfStatus('success',
+      `✅ 압축이 완료되었습니다!\n` +
+      `원본: ${result.originalSize} MB → 압축: ${result.compressedSize} MB\n` +
+      `감소율: ${result.reduction}%\n` +
+      `출력 파일: ${result.outputPath}`
+    );
+
+    // 출력 폴더 열기 버튼 추가
+    const openFolderBtn = document.createElement('button');
+    openFolderBtn.textContent = '📁 출력 폴더 열기';
+    openFolderBtn.className = 'browse-btn';
+    openFolderBtn.style.marginTop = '12px';
+    openFolderBtn.onclick = () => {
+      window.electronAPI.openFolder(result.outputPath);
+    };
+
+    pdfStatusMessage.appendChild(document.createElement('br'));
+    pdfStatusMessage.appendChild(openFolderBtn);
+
+  } catch (error) {
+    console.error(error);
+    showPdfStatus('error', `❌ 압축 실패: ${error.message}`);
+    pdfProgressSection.style.display = 'none';
+  } finally {
+    compressBtn.disabled = false;
+  }
+});

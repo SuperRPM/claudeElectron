@@ -39,6 +39,41 @@ main {
   padding: 32px;
 }
 
+/* 탭 섹션 */
+.tab-section {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: #666;
+}
+
+.tab-btn:hover {
+  color: #667eea;
+  background: #f7f9fc;
+}
+
+.tab-btn.active {
+  color: #667eea;
+  border-bottom-color: #667eea;
+}
+
+.feature-section {
+  display: block;
+}
+
 /* 드래그 앤 드롭 영역 */
 .drop-zone {
   border: 3px dashed #667eea;
@@ -146,6 +181,35 @@ main {
   font-size: 20px;
   font-weight: bold;
   color: #666;
+}
+
+/* 압축 품질 선택 */
+.quality-section {
+  margin-bottom: 24px;
+}
+
+.quality-section label {
+  display: block;
+  font-weight: 600;
+  color: #333;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.quality-select {
+  width: 100%;
+  padding: 10px 14px;
+  border: 2px solid #ddd;
+  border-radius: 6px;
+  font-size: 14px;
+  background: white;
+  cursor: pointer;
+  transition: border-color 0.3s ease;
+}
+
+.quality-select:focus {
+  outline: none;
+  border-color: #667eea;
 }
 
 /* 출력 경로 */

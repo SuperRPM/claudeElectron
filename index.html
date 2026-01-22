@@ -3,23 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FFmpeg 오디오 편집기</title>
+  <title>미디어 편집 도구</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>🎵 FFmpeg 오디오 편집기</h1>
+      <h1>🎬 미디어 편집 도구</h1>
     </header>
 
     <main>
-      <!-- 드래그 앤 드롭 영역 -->
-      <div id="dropZone" class="drop-zone">
-        <div class="drop-icon">📁</div>
-        <p class="drop-text">오디오 파일을 여기에 드래그하세요</p>
-        <p class="drop-hint">또는 클릭하여 파일 선택</p>
+      <!-- 기능 선택 탭 -->
+      <div class="tab-section">
+        <button id="audioTab" class="tab-btn active">🎵 오디오 편집</button>
+        <button id="pdfTab" class="tab-btn">📄 PDF 압축</button>
       </div>
-      <input type="file" id="fileInput" accept="audio/*" style="display: none;">
+
+      <!-- 오디오 편집 섹션 -->
+      <div id="audioSection" class="feature-section">
+        <!-- 드래그 앤 드롭 영역 -->
+        <div id="dropZone" class="drop-zone">
+          <div class="drop-icon">📁</div>
+          <p class="drop-text">오디오 파일을 여기에 드래그하세요</p>
+          <p class="drop-hint">또는 클릭하여 파일 선택</p>
+        </div>
+        <input type="file" id="fileInput" accept="audio/*" style="display: none;">
 
       <!-- 선택된 파일 정보 -->
       <div id="fileInfo" class="file-info" style="display: none;">
@@ -74,6 +82,53 @@
 
       <!-- 상태 메시지 -->
       <div id="statusMessage" class="status-message"></div>
+      </div>
+
+      <!-- PDF 압축 섹션 -->
+      <div id="pdfSection" class="feature-section" style="display: none;">
+        <!-- PDF 드래그 앤 드롭 영역 -->
+        <div id="pdfDropZone" class="drop-zone">
+          <div class="drop-icon">📄</div>
+          <p class="drop-text">PDF 파일을 여기에 드래그하세요</p>
+          <p class="drop-hint">또는 클릭하여 파일 선택</p>
+        </div>
+
+        <!-- 선택된 PDF 파일 정보 -->
+        <div id="pdfFileInfo" class="file-info" style="display: none;">
+          <span class="file-label">선택된 파일:</span>
+          <span id="pdfFileName" class="file-name"></span>
+        </div>
+
+        <!-- 압축 품질 설정 -->
+        <div class="quality-section">
+          <label>압축 품질</label>
+          <select id="qualitySelect" class="quality-select">
+            <option value="/screen">최대 압축 (72dpi - 화면 보기용)</option>
+            <option value="/ebook" selected>중간 압축 (150dpi - 일반 사용)</option>
+            <option value="/printer">낮은 압축 (300dpi - 인쇄용)</option>
+            <option value="/prepress">최소 압축 (고품질 인쇄용)</option>
+          </select>
+        </div>
+
+        <!-- 출력 경로 -->
+        <div class="output-section" id="pdfOutputSection" style="display: none;">
+          <label>출력 경로</label>
+          <div class="output-path-group">
+            <input type="text" id="pdfOutputPath" class="output-path" readonly>
+          </div>
+        </div>
+
+        <!-- 압축 버튼 -->
+        <button id="compressBtn" class="edit-btn" disabled>압축 시작</button>
+
+        <!-- 진행 상황 -->
+        <div id="pdfProgressSection" class="progress-section" style="display: none;">
+          <div class="progress-label">압축 진행 중...</div>
+        </div>
+
+        <!-- 상태 메시지 -->
+        <div id="pdfStatusMessage" class="status-message"></div>
+      </div>
     </main>
   </div>
 
