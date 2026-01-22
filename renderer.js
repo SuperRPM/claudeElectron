@@ -24,11 +24,6 @@ const progressBar = document.getElementById('progressBar');
 const progressText = document.getElementById('progressText');
 const statusMessage = document.getElementById('statusMessage');
 
-console.log('DOM 요소 확인:');
-console.log('dropZone:', dropZone);
-console.log('fileInput:', fileInput);
-console.log('editBtn:', editBtn);
-
 // FFmpeg 설치 확인
 window.electronAPI.checkFfmpeg().then(isInstalled => {
   if (!isInstalled) {
@@ -37,12 +32,8 @@ window.electronAPI.checkFfmpeg().then(isInstalled => {
 });
 
 // 드래그 앤 드롭 이벤트
-console.log('이벤트 리스너 등록 시작');
-
 dropZone.addEventListener('click', async () => {
-  console.log('dropZone 클릭됨');
   const filePath = await window.electronAPI.selectFile();
-  console.log('선택된 파일 경로:', filePath);
 
   if (filePath) {
     // 파일 경로에서 파일명 추출
@@ -53,26 +44,21 @@ dropZone.addEventListener('click', async () => {
 });
 
 dropZone.addEventListener('dragover', (e) => {
-  console.log('dragover 이벤트');
   e.preventDefault();
   dropZone.classList.add('drag-over');
 });
 
 dropZone.addEventListener('dragleave', () => {
-  console.log('dragleave 이벤트');
   dropZone.classList.remove('drag-over');
 });
 
 dropZone.addEventListener('drop', (e) => {
-  console.log('drop 이벤트 발생');
   e.preventDefault();
   dropZone.classList.remove('drag-over');
 
   const files = e.dataTransfer.files;
-  console.log('드롭된 파일 개수:', files.length);
   if (files.length > 0) {
     const file = files[0];
-    console.log('첫 번째 파일:', file);
 
     // Electron에서는 드롭된 파일의 path 속성 사용 가능
     if (file.path) {
@@ -84,13 +70,8 @@ dropZone.addEventListener('drop', (e) => {
   }
 });
 
-console.log('이벤트 리스너 등록 완료');
-
 // 파일 선택 처리
 async function handleFileSelect(file) {
-  console.log('파일 선택됨:', file);
-  console.log('파일 경로:', file.path);
-
   // 오디오 파일 검증
   const audioExtensions = ['mp3', 'm4a', 'wav', 'aac', 'flac', 'ogg', 'wma'];
   const ext = file.name.split('.').pop().toLowerCase();
@@ -104,8 +85,6 @@ async function handleFileSelect(file) {
   let filePath = file.path;
 
   if (!filePath) {
-    console.log('file.path가 없어서 파일 경로 요청');
-    // File 객체를 메인 프로세스로 전달할 수 없으므로, 사용자에게 다시 파일 선택 요청
     showStatus('error', '⚠️ 파일 경로를 가져올 수 없습니다. 찾아보기 버튼으로 파일을 선택해주세요.');
     return;
   }
@@ -115,19 +94,13 @@ async function handleFileSelect(file) {
   fileInfo.style.display = 'flex';
 
   // 출력 경로를 프로젝트 디렉토리의 audited 폴더로 설정
-  // 메인 프로세스에서 프로젝트 경로를 가져옴
   const projectPath = await window.electronAPI.getProjectPath();
   outputDirectory = projectPath + (projectPath.includes('\\') ? '\\' : '/') + 'audited';
   outputPath.value = outputDirectory;
   outputSection.style.display = 'block';
 
-  console.log('출력 디렉토리:', outputDirectory);
-  console.log('편집 버튼 disabled 상태 변경 전:', editBtn.disabled);
-
   // 편집 버튼 활성화
   editBtn.disabled = false;
-
-  console.log('편집 버튼 disabled 상태 변경 후:', editBtn.disabled);
 
   showStatus('info', '✓ 파일이 선택되었습니다. 시간을 설정하고 편집을 시작하세요.\n출력: ./audited 폴더');
 }

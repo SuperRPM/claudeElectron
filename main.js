@@ -21,7 +21,7 @@ function createWindow() {
   mainWindow.loadFile('index.html');
 
   // 개발 모드에서는 DevTools를 독립 창으로 열기
-  mainWindow.webContents.openDevTools({ mode: 'detach' });
+  // mainWindow.webContents.openDevTools({ mode: 'detach' });
 }
 
 app.whenReady().then(createWindow);
