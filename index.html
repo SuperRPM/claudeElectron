@@ -17,6 +17,7 @@
       <div class="tab-section">
         <button id="audioTab" class="tab-btn active">🎵 오디오 편집</button>
         <button id="pdfTab" class="tab-btn">📄 PDF 압축</button>
+        <button id="markdownTab" class="tab-btn">📝 마크다운 변환</button>
       </div>
 
       <!-- 오디오 편집 섹션 -->
@@ -128,6 +129,58 @@
 
         <!-- 상태 메시지 -->
         <div id="pdfStatusMessage" class="status-message"></div>
+      </div>
+
+      <!-- 마크다운 변환 섹션 -->
+      <div id="markdownSection" class="feature-section" style="display: none;">
+        <!-- 마크다운 드래그 앤 드롭 영역 -->
+        <div id="mdDropZone" class="drop-zone">
+          <div class="drop-icon">📝</div>
+          <p class="drop-text">마크다운 파일을 여기에 드래그하세요</p>
+          <p class="drop-hint">또는 클릭하여 파일 선택 (여러 파일 가능)</p>
+        </div>
+
+        <!-- 선택된 파일 목록 -->
+        <div id="mdFileList" style="display: none; margin-bottom: 24px;">
+          <div style="font-weight: 600; color: #333; margin-bottom: 8px;">선택된 파일 (<span id="mdFileCount">0</span>개)</div>
+          <div id="mdFileListContainer" style="max-height: 150px; overflow-y: auto; background: #f7f9fc; border-radius: 6px; padding: 12px;">
+          </div>
+        </div>
+
+        <!-- 변환 형식 선택 -->
+        <div class="format-section">
+          <label>변환 형식</label>
+          <div class="format-options">
+            <label class="format-option">
+              <input type="radio" name="mdFormat" value="txt" checked>
+              <span>TXT (텍스트)</span>
+            </label>
+            <label class="format-option">
+              <input type="radio" name="mdFormat" value="pdf">
+              <span>PDF (문서)</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 출력 경로 -->
+        <div class="output-section" id="mdOutputSection" style="display: none;">
+          <label>출력 경로</label>
+          <div class="output-path-group">
+            <input type="text" id="mdOutputPath" class="output-path" readonly>
+          </div>
+        </div>
+
+        <!-- 변환 버튼 -->
+        <button id="convertBtn" class="edit-btn" disabled>변환 시작</button>
+
+        <!-- 진행 상황 -->
+        <div id="mdProgressSection" class="progress-section" style="display: none;">
+          <div class="progress-label">변환 진행 중...</div>
+          <div class="progress-info" id="mdProgressInfo"></div>
+        </div>
+
+        <!-- 상태 메시지 -->
+        <div id="mdStatusMessage" class="status-message"></div>
       </div>
     </main>
   </div>

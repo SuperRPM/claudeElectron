@@ -79,11 +79,12 @@ dropZone.addEventListener('drop', (e) => {
   if (files.length > 0) {
     const file = files[0];
 
-    // Electron에서는 드롭된 파일의 path 속성 사용 가능
-    if (file.path) {
-      const fileObj = { path: file.path, name: file.name };
+    // Electron의 webUtils를 사용하여 파일 경로 가져오기
+    try {
+      const filePath = window.electronAPI.getPathForFile(file);
+      const fileObj = { path: filePath, name: file.name };
       handleFileSelect(fileObj);
-    } else {
+    } catch (err) {
       showStatus('error', '⚠️ 파일 경로를 가져올 수 없습니다. 드롭 영역을 클릭하여 파일을 선택해주세요.');
     }
   }
@@ -275,15 +276,19 @@ window.electronAPI.checkGhostscript().then(result => {
 audioTab.addEventListener('click', () => {
   audioTab.classList.add('active');
   pdfTab.classList.remove('active');
+  markdownTab.classList.remove('active');
   audioSection.style.display = 'block';
   pdfSection.style.display = 'none';
+  markdownSection.style.display = 'none';
 });
 
 pdfTab.addEventListener('click', () => {
   pdfTab.classList.add('active');
   audioTab.classList.remove('active');
+  markdownTab.classList.remove('active');
   pdfSection.style.display = 'block';
   audioSection.style.display = 'none';
+  markdownSection.style.display = 'none';
 });
 
 // PDF 드래그 앤 드롭 이벤트
@@ -314,10 +319,11 @@ pdfDropZone.addEventListener('drop', (e) => {
   if (files.length > 0) {
     const file = files[0];
 
-    if (file.path) {
-      const fileObj = { path: file.path, name: file.name };
+    try {
+      const filePath = window.electronAPI.getPathForFile(file);
+      const fileObj = { path: filePath, name: file.name };
       handlePdfFileSelect(fileObj);
-    } else {
+    } catch (err) {
       showPdfStatus('error', '⚠️ 파일 경로를 가져올 수 없습니다. 드롭 영역을 클릭하여 파일을 선택해주세요.');
     }
   }
@@ -413,5 +419,208 @@ compressBtn.addEventListener('click', async () => {
     pdfProgressSection.style.display = 'none';
   } finally {
     compressBtn.disabled = false;
+  }
+});
+
+// ==================== 마크다운 변환 기능 ====================
+
+let selectedMdFiles = [];
+let mdOutputDirectory = null;
+
+// 마크다운 DOM 요소
+const markdownTab = document.getElementById('markdownTab');
+const markdownSection = document.getElementById('markdownSection');
+const mdDropZone = document.getElementById('mdDropZone');
+const mdFileList = document.getElementById('mdFileList');
+const mdFileCount = document.getElementById('mdFileCount');
+const mdFileListContainer = document.getElementById('mdFileListContainer');
+const mdOutputPath = document.getElementById('mdOutputPath');
+const mdOutputSection = document.getElementById('mdOutputSection');
+const convertBtn = document.getElementById('convertBtn');
+const mdProgressSection = document.getElementById('mdProgressSection');
+const mdProgressInfo = document.getElementById('mdProgressInfo');
+const mdStatusMessage = document.getElementById('mdStatusMessage');
+
+// 탭 전환 업데이트
+markdownTab.addEventListener('click', () => {
+  markdownTab.classList.add('active');
+  audioTab.classList.remove('active');
+  pdfTab.classList.remove('active');
+  markdownSection.style.display = 'block';
+  audioSection.style.display = 'none';
+  pdfSection.style.display = 'none';
+});
+
+function showMdStatus(type, message) {
+  mdStatusMessage.className = 'status-message ' + type;
+  mdStatusMessage.innerHTML = message.replace(/\n/g, '<br>');
+  mdStatusMessage.style.display = 'block';
+}
+
+// 마크다운 드래그 앤 드롭 이벤트
+mdDropZone.addEventListener('click', async () => {
+  const filePaths = await window.electronAPI.selectMultipleFiles('markdown');
+
+  if (filePaths.length > 0) {
+    handleMdFilesSelect(filePaths);
+  }
+});
+
+mdDropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  mdDropZone.classList.add('drag-over');
+});
+
+mdDropZone.addEventListener('dragleave', () => {
+  mdDropZone.classList.remove('drag-over');
+});
+
+mdDropZone.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  mdDropZone.classList.remove('drag-over');
+
+  const files = e.dataTransfer.files;
+  if (files.length > 0) {
+    const filePaths = [];
+    for (let i = 0; i < files.length; i++) {
+      try {
+        const filePath = window.electronAPI.getPathForFile(files[i]);
+        filePaths.push(filePath);
+      } catch (err) {
+        console.error('파일 경로 가져오기 실패:', err);
+      }
+    }
+
+    if (filePaths.length > 0) {
+      await handleMdFilesSelect(filePaths);
+    } else {
+      showMdStatus('error', '⚠️ 파일 경로를 가져올 수 없습니다. 드롭 영역을 클릭하여 파일을 선택해주세요.');
+    }
+  }
+});
+
+// 마크다운 파일 선택 처리
+async function handleMdFilesSelect(filePaths) {
+  // 마크다운 파일 필터링
+  const mdFiles = filePaths.filter(path => {
+    const ext = path.split('.').pop().toLowerCase();
+    return ext === 'md' || ext === 'markdown';
+  });
+
+  if (mdFiles.length === 0) {
+    showMdStatus('error', '⚠️ 마크다운 파일(.md)만 선택할 수 있습니다.');
+    return;
+  }
+
+  selectedMdFiles = mdFiles;
+
+  // 파일 목록 표시
+  mdFileCount.textContent = mdFiles.length;
+  mdFileListContainer.innerHTML = '';
+
+  mdFiles.forEach((filePath, index) => {
+    const fileName = filePath.split(/[\\/]/).pop();
+    const fileItem = document.createElement('div');
+    fileItem.style.cssText = 'padding: 6px 0; color: #333; font-size: 13px;';
+    fileItem.textContent = `${index + 1}. ${fileName}`;
+    mdFileListContainer.appendChild(fileItem);
+  });
+
+  mdFileList.style.display = 'block';
+
+  // 출력 경로 설정
+  const projectPath = await window.electronAPI.getProjectPath();
+  mdOutputDirectory = projectPath + (projectPath.includes('\\') ? '\\' : '/') + 'converted';
+  mdOutputPath.value = mdOutputDirectory;
+  mdOutputSection.style.display = 'block';
+
+  // 변환 버튼 활성화
+  convertBtn.disabled = false;
+
+  showMdStatus('info', `✓ ${mdFiles.length}개의 마크다운 파일이 선택되었습니다. 변환 형식을 선택하고 변환을 시작하세요.\n출력: ./converted 폴더`);
+}
+
+// 마크다운 변환 시작
+convertBtn.addEventListener('click', async () => {
+  if (selectedMdFiles.length === 0) {
+    showMdStatus('error', '⚠️ 마크다운 파일을 선택해주세요.');
+    return;
+  }
+
+  if (!mdOutputDirectory) {
+    showMdStatus('error', '⚠️ 출력 경로를 선택해주세요.');
+    return;
+  }
+
+  // 선택된 형식 확인
+  const formatRadios = document.getElementsByName('mdFormat');
+  let selectedFormat = 'txt';
+  for (const radio of formatRadios) {
+    if (radio.checked) {
+      selectedFormat = radio.value;
+      break;
+    }
+  }
+
+  // UI 상태 변경
+  convertBtn.disabled = true;
+  mdProgressSection.style.display = 'block';
+  mdStatusMessage.style.display = 'none';
+  mdProgressInfo.textContent = `0 / ${selectedMdFiles.length} 완료`;
+
+  try {
+    showMdStatus('info', '⏳ 변환 중입니다. 잠시만 기다려주세요...');
+
+    let results;
+
+    if (selectedFormat === 'txt') {
+      results = await window.electronAPI.convertMdToTxt({
+        inputPaths: selectedMdFiles,
+        outputPath: mdOutputDirectory
+      });
+    } else {
+      results = await window.electronAPI.convertMdToPdf({
+        inputPaths: selectedMdFiles,
+        outputPath: mdOutputDirectory
+      });
+    }
+
+    // 완료
+    mdProgressSection.style.display = 'none';
+
+    const successCount = results.filter(r => r.success).length;
+    const failCount = results.filter(r => !r.success).length;
+
+    let message = `✅ 변환이 완료되었습니다!\n성공: ${successCount}개`;
+
+    if (failCount > 0) {
+      message += ` | 실패: ${failCount}개\n\n실패한 파일:\n`;
+      results.filter(r => !r.success).forEach(r => {
+        message += `- ${r.fileName}: ${r.error}\n`;
+      });
+    }
+
+    message += `\n출력 폴더: ${mdOutputDirectory}`;
+
+    showMdStatus(failCount > 0 ? 'error' : 'success', message);
+
+    // 출력 폴더 열기 버튼 추가
+    const openFolderBtn = document.createElement('button');
+    openFolderBtn.textContent = '📁 출력 폴더 열기';
+    openFolderBtn.className = 'browse-btn';
+    openFolderBtn.style.marginTop = '12px';
+    openFolderBtn.onclick = () => {
+      window.electronAPI.openFolder(mdOutputDirectory);
+    };
+
+    mdStatusMessage.appendChild(document.createElement('br'));
+    mdStatusMessage.appendChild(openFolderBtn);
+
+  } catch (error) {
+    console.error(error);
+    showMdStatus('error', `❌ 변환 실패: ${error.message}`);
+    mdProgressSection.style.display = 'none';
+  } finally {
+    convertBtn.disabled = false;
   }
 });

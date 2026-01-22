@@ -1,6 +1,6 @@
 # 미디어 편집 도구
 
-FFmpeg 기반 오디오 편집과 Ghostscript 기반 PDF 압축 기능을 제공하는 GUI 프로그램입니다.
+FFmpeg 기반 오디오 편집, Ghostscript 기반 PDF 압축, 마크다운 변환 기능을 제공하는 GUI 프로그램입니다.
 
 ## 주요 기능
 
@@ -18,10 +18,18 @@ FFmpeg 기반 오디오 편집과 Ghostscript 기반 PDF 압축 기능을 제공
 - 압축 전후 용량 비교
 - 출력: `./compactpdf` 폴더
 
+### 📝 마크다운 변환
+- **다중 파일 선택 지원** (드래그 앤 드롭 가능)
+- TXT 또는 PDF 형식으로 변환
+- 일괄 변환 처리
+- 변환 결과 요약 표시
+- 출력: `./converted` 폴더
+
 ## 지원 형식
 
 **오디오:** MP3, M4A, WAV, AAC, FLAC, OGG, WMA 등 FFmpeg가 지원하는 모든 형식
 **문서:** PDF
+**마크다운:** MD, Markdown
 
 ## 사전 요구사항
 
@@ -50,6 +58,15 @@ FFmpeg 기반 오디오 편집과 Ghostscript 기반 PDF 압축 기능을 제공
 설치 후 경로 확인:
 - `C:\gs\bin\gswin64c.exe`
 - `C:\Program Files\gs\gs10.xx.x\bin\gswin64c.exe`
+
+### Python & Markdown (마크다운 PDF 변환용)
+**마크다운 → PDF 변환을 위해 필요합니다** (TXT 변환은 불필요)
+
+1. Python 3.x 설치
+2. markdown 패키지 설치:
+   ```bash
+   pip install markdown
+   ```
 
 ## 설치 및 실행
 
@@ -89,11 +106,22 @@ npm run build
 4. "압축 시작" 버튼 클릭
 5. 완료: `./compactpdf` 폴더에 `원본파일명_compressed.pdf` 형식으로 저장
 
+### 📝 마크다운 변환
+1. "마크다운 변환" 탭 선택
+2. **여러 개의 마크다운 파일**을 드래그하여 드롭 영역에 놓거나 클릭하여 선택
+3. 변환 형식 선택:
+   - TXT: 단순 텍스트 파일로 변환
+   - PDF: 스타일이 적용된 PDF 문서로 변환
+4. "변환 시작" 버튼 클릭
+5. 완료: `./converted` 폴더에 선택한 형식으로 저장
+6. 변환 결과 확인 (성공/실패 개수 표시)
+
 ## 기술 스택
 
 - **Electron**: 크로스 플랫폼 데스크톱 앱 프레임워크
 - **FFmpeg**: 오디오/비디오 처리 엔진
-- **Ghostscript**: PDF 처리 엔진
+- **Ghostscript**: PDF 압축 엔진
+- **Python + Markdown**: 마크다운 변환 엔진
 - **HTML/CSS/JavaScript**: UI 구현
 
 ## 프로젝트 구조

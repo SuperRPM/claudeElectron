@@ -9,6 +9,7 @@ out/
 # Output files
 audited/
 compactpdf/
+converted/
 
 # Logs
 *.log

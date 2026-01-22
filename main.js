@@ -13,6 +13,8 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       nodeIntegration: false,
       contextIsolation: true,
+      enableRemoteModule: false,
+      sandbox: false
     },
     resizable: true,
     icon: path.join(__dirname, 'icon.ico')
@@ -99,13 +101,18 @@ ipcMain.handle('get-project-path', async () => {
   return __dirname;
 });
 
-// 파일 선택 다이얼로그
+// 파일 선택 다이얼로그 (단일)
 ipcMain.handle('select-file', async (event, fileType = 'audio') => {
   let filters;
 
   if (fileType === 'pdf') {
     filters = [
       { name: 'PDF Files', extensions: ['pdf'] },
+      { name: 'All Files', extensions: ['*'] }
+    ];
+  } else if (fileType === 'markdown') {
+    filters = [
+      { name: 'Markdown Files', extensions: ['md', 'markdown'] },
       { name: 'All Files', extensions: ['*'] }
     ];
   } else {
@@ -126,6 +133,32 @@ ipcMain.handle('select-file', async (event, fileType = 'audio') => {
   return null;
 });
 
+// 파일 선택 다이얼로그 (다중)
+ipcMain.handle('select-multiple-files', async (event, fileType = 'markdown') => {
+  let filters;
+
+  if (fileType === 'markdown') {
+    filters = [
+      { name: 'Markdown Files', extensions: ['md', 'markdown'] },
+      { name: 'All Files', extensions: ['*'] }
+    ];
+  } else {
+    filters = [
+      { name: 'All Files', extensions: ['*'] }
+    ];
+  }
+
+  const result = await dialog.showOpenDialog(mainWindow, {
+    properties: ['openFile', 'multiSelections'],
+    filters: filters
+  });
+
+  if (!result.canceled && result.filePaths.length > 0) {
+    return result.filePaths;
+  }
+  return [];
+});
+
 // 출력 폴더 선택 다이얼로그
 ipcMain.handle('select-output-folder', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
@@ -142,6 +175,12 @@ ipcMain.handle('select-output-folder', async () => {
 ipcMain.handle('open-folder', async (event, folderPath) => {
   const { shell } = require('electron');
   shell.showItemInFolder(folderPath);
+});
+
+// 드래그 드롭된 파일 경로 가져오기
+ipcMain.handle('get-file-path', async (event, file) => {
+  // file 객체에서 path 추출
+  return file;
 });
 
 // FFmpeg 설치 확인
@@ -274,5 +313,192 @@ ipcMain.handle('compress-pdf', async (event, { inputPath, quality, outputPath })
     gs.on('error', (err) => {
       reject(new Error(`Ghostscript 실행 오류: ${err.message}`));
     });
+  });
+});
+
+// 마크다운 변환 핸들러 (TXT)
+ipcMain.handle('convert-md-to-txt', async (event, { inputPaths, outputPath }) => {
+  return new Promise(async (resolve, reject) => {
+    try {
+      // 출력 디렉토리가 없으면 생성
+      if (!fs.existsSync(outputPath)) {
+        fs.mkdirSync(outputPath, { recursive: true });
+      }
+
+      const results = [];
+
+      for (const inputPath of inputPaths) {
+        try {
+          // 파일 읽기
+          let content;
+          try {
+            content = fs.readFileSync(inputPath, 'utf-8');
+          } catch (err) {
+            content = fs.readFileSync(inputPath, { encoding: 'latin1' });
+          }
+
+          // 출력 파일명 생성
+          const inputFilename = path.basename(inputPath);
+          const nameWithoutExt = path.basename(inputFilename, path.extname(inputFilename));
+          const outputFilename = `${nameWithoutExt}.txt`;
+          const fullOutputPath = path.join(outputPath, outputFilename);
+
+          // TXT 파일로 저장
+          fs.writeFileSync(fullOutputPath, content, 'utf-8');
+
+          results.push({
+            success: true,
+            fileName: inputFilename,
+            outputPath: fullOutputPath
+          });
+        } catch (err) {
+          results.push({
+            success: false,
+            fileName: path.basename(inputPath),
+            error: err.message
+          });
+        }
+      }
+
+      resolve(results);
+    } catch (error) {
+      reject(new Error(`마크다운 변환 실패: ${error.message}`));
+    }
+  });
+});
+
+// 마크다운 변환 핸들러 (PDF)
+ipcMain.handle('convert-md-to-pdf', async (event, { inputPaths, outputPath }) => {
+  return new Promise(async (resolve, reject) => {
+    try {
+      // Python과 playwright 설치 확인
+      const pythonCheck = spawn('python', ['--version']);
+
+      pythonCheck.on('error', () => {
+        reject(new Error('Python이 설치되어 있지 않습니다. Python 3.x를 설치해주세요.'));
+        return;
+      });
+
+      // 출력 디렉토리가 없으면 생성
+      if (!fs.existsSync(outputPath)) {
+        fs.mkdirSync(outputPath, { recursive: true });
+      }
+
+      // Python 스크립트 생성
+      const pythonScript = `
+import sys
+import os
+import markdown
+
+def convert_md_to_html(md_path, output_path):
+    try:
+        with open(md_path, 'r', encoding='utf-8') as f:
+            md_content = f.read()
+    except:
+        with open(md_path, 'r', encoding='cp949') as f:
+            md_content = f.read()
+
+    md = markdown.Markdown(extensions=['tables', 'fenced_code', 'nl2br', 'extra'])
+    html_body = md.convert(md_content)
+
+    html_template = f'''<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {{ font-family: 'Malgun Gothic', sans-serif; font-size: 11pt; line-height: 1.6; margin: 2cm; }}
+        h1, h2, h3 {{ margin-top: 1.5em; margin-bottom: 0.5em; font-weight: bold; }}
+        table {{ border-collapse: collapse; width: 100%; margin: 1em 0; }}
+        th, td {{ border: 1px solid #ddd; padding: 8px; }}
+        th {{ background-color: #f2f2f2; }}
+    </style>
+</head>
+<body>{html_body}</body>
+</html>'''
+
+    with open(output_path, 'w', encoding='utf-8') as f:
+        f.write(html_template)
+
+if __name__ == '__main__':
+    convert_md_to_html(sys.argv[1], sys.argv[2])
+`;
+
+      const scriptPath = path.join(__dirname, 'md_converter_temp.py');
+      fs.writeFileSync(scriptPath, pythonScript, 'utf-8');
+
+      const results = [];
+
+      for (const inputPath of inputPaths) {
+        try {
+          const inputFilename = path.basename(inputPath);
+          const nameWithoutExt = path.basename(inputFilename, path.extname(inputFilename));
+          const htmlFilename = `${nameWithoutExt}_temp.html`;
+          const htmlPath = path.join(outputPath, htmlFilename);
+          const pdfFilename = `${nameWithoutExt}.pdf`;
+          const pdfPath = path.join(outputPath, pdfFilename);
+
+          // Python으로 HTML 생성
+          await new Promise((resolve2, reject2) => {
+            const python = spawn('python', [scriptPath, inputPath, htmlPath]);
+
+            python.on('close', (code) => {
+              if (code === 0) resolve2();
+              else reject2(new Error(`HTML 생성 실패 (코드: ${code})`));
+            });
+
+            python.on('error', (err) => {
+              reject2(new Error(`Python 실행 오류: ${err.message}`));
+            });
+          });
+
+          // Puppeteer 대신 간단한 HTML to PDF (Electron의 printToPDF 사용)
+          const { BrowserWindow } = require('electron');
+          const win = new BrowserWindow({ show: false });
+          await win.loadFile(htmlPath);
+
+          const pdfData = await win.webContents.printToPDF({
+            pageSize: 'A4',
+            margins: {
+              top: 0.4,
+              bottom: 0.4,
+              left: 0.4,
+              right: 0.4
+            },
+            printBackground: true
+          });
+
+          fs.writeFileSync(pdfPath, pdfData);
+          win.close();
+
+          // 임시 HTML 삭제
+          try {
+            fs.unlinkSync(htmlPath);
+          } catch (e) {}
+
+          results.push({
+            success: true,
+            fileName: inputFilename,
+            outputPath: pdfPath
+          });
+
+        } catch (err) {
+          results.push({
+            success: false,
+            fileName: path.basename(inputPath),
+            error: err.message
+          });
+        }
+      }
+
+      // 임시 Python 스크립트 삭제
+      try {
+        fs.unlinkSync(scriptPath);
+      } catch (e) {}
+
+      resolve(results);
+
+    } catch (error) {
+      reject(new Error(`마크다운 PDF 변환 실패: ${error.message}`));
+    }
   });
 });

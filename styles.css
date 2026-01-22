@@ -183,6 +183,56 @@ main {
   color: #666;
 }
 
+/* 변환 형식 선택 */
+.format-section {
+  margin-bottom: 24px;
+}
+
+.format-section label {
+  display: block;
+  font-weight: 600;
+  color: #333;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.format-options {
+  display: flex;
+  gap: 16px;
+}
+
+.format-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 2px solid #ddd;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.format-option:hover {
+  border-color: #667eea;
+  background: #f7f9fc;
+}
+
+.format-option input[type="radio"] {
+  cursor: pointer;
+}
+
+.format-option input[type="radio"]:checked + span {
+  color: #667eea;
+  font-weight: 600;
+}
+
+.progress-info {
+  text-align: center;
+  font-size: 14px;
+  color: #666;
+  margin-top: 12px;
+}
+
 /* 압축 품질 선택 */
 .quality-section {
   margin-bottom: 24px;
