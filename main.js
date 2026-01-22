@@ -41,6 +41,16 @@ app.on('activate', () => {
 // FFmpeg 실행 핸들러
 ipcMain.handle('execute-ffmpeg', async (event, { inputPath, startTime, endTime, outputPath }) => {
   return new Promise((resolve, reject) => {
+    // 출력 디렉토리가 없으면 생성
+    if (!fs.existsSync(outputPath)) {
+      try {
+        fs.mkdirSync(outputPath, { recursive: true });
+      } catch (err) {
+        reject(new Error(`출력 폴더 생성 실패: ${err.message}`));
+        return;
+      }
+    }
+
     // 출력 파일명 생성
     const inputFilename = path.basename(inputPath);
     const ext = path.extname(inputFilename);

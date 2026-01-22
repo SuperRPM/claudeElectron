@@ -6,6 +6,9 @@ dist/
 build/
 out/
 
+# Output files
+audited/
+
 # Logs
 *.log
 npm-debug.log*

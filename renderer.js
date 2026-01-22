@@ -16,7 +16,7 @@ const endMinute = document.getElementById('endMinute');
 const endSecond = document.getElementById('endSecond');
 
 const outputPath = document.getElementById('outputPath');
-const browseBtn = document.getElementById('browseBtn');
+const outputSection = document.getElementById('outputSection');
 const editBtn = document.getElementById('editBtn');
 
 const progressSection = document.getElementById('progressSection');
@@ -114,10 +114,12 @@ async function handleFileSelect(file) {
   fileName.textContent = file.name;
   fileInfo.style.display = 'flex';
 
-  // 출력 경로를 입력 파일과 동일한 디렉토리로 설정
+  // 출력 경로를 입력 파일과 동일한 디렉토리의 audited 폴더로 설정
   const lastSlash = Math.max(selectedFile.lastIndexOf('\\'), selectedFile.lastIndexOf('/'));
-  outputDirectory = selectedFile.substring(0, lastSlash);
+  const fileDirectory = selectedFile.substring(0, lastSlash);
+  outputDirectory = fileDirectory + (fileDirectory.includes('\\') ? '\\' : '/') + 'audited';
   outputPath.value = outputDirectory;
+  outputSection.style.display = 'block';
 
   console.log('출력 디렉토리:', outputDirectory);
   console.log('편집 버튼 disabled 상태 변경 전:', editBtn.disabled);
@@ -127,17 +129,10 @@ async function handleFileSelect(file) {
 
   console.log('편집 버튼 disabled 상태 변경 후:', editBtn.disabled);
 
-  showStatus('info', '✓ 파일이 선택되었습니다. 시간을 설정하고 편집을 시작하세요.');
+  showStatus('info', '✓ 파일이 선택되었습니다. 시간을 설정하고 편집을 시작하세요.\n출력: ./audited 폴더');
 }
 
-// 출력 폴더 선택
-browseBtn.addEventListener('click', async () => {
-  const folder = await window.electronAPI.selectOutputFolder();
-  if (folder) {
-    outputDirectory = folder;
-    outputPath.value = folder;
-  }
-});
+// 출력 폴더 선택 기능 제거 (./audited 폴더로 고정)
 
 // 시간 입력 포맷팅 (2자리 숫자)
 [startHour, startMinute, startSecond, endHour, endMinute, endSecond].forEach(input => {
