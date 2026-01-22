@@ -94,6 +94,11 @@ ipcMain.handle('execute-ffmpeg', async (event, { inputPath, startTime, endTime, 
   });
 });
 
+// 프로젝트 경로 반환
+ipcMain.handle('get-project-path', async () => {
+  return __dirname;
+});
+
 // 파일 선택 다이얼로그
 ipcMain.handle('select-file', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {

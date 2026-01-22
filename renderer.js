@@ -114,10 +114,10 @@ async function handleFileSelect(file) {
   fileName.textContent = file.name;
   fileInfo.style.display = 'flex';
 
-  // 출력 경로를 입력 파일과 동일한 디렉토리의 audited 폴더로 설정
-  const lastSlash = Math.max(selectedFile.lastIndexOf('\\'), selectedFile.lastIndexOf('/'));
-  const fileDirectory = selectedFile.substring(0, lastSlash);
-  outputDirectory = fileDirectory + (fileDirectory.includes('\\') ? '\\' : '/') + 'audited';
+  // 출력 경로를 프로젝트 디렉토리의 audited 폴더로 설정
+  // 메인 프로세스에서 프로젝트 경로를 가져옴
+  const projectPath = await window.electronAPI.getProjectPath();
+  outputDirectory = projectPath + (projectPath.includes('\\') ? '\\' : '/') + 'audited';
   outputPath.value = outputDirectory;
   outputSection.style.display = 'block';
 
