@@ -115,6 +115,11 @@ ipcMain.handle('select-file', async (event, fileType = 'audio') => {
       { name: 'Markdown Files', extensions: ['md', 'markdown'] },
       { name: 'All Files', extensions: ['*'] }
     ];
+  } else if (fileType === 'xlsx') {
+    filters = [
+      { name: 'Excel Files', extensions: ['xlsx', 'xls'] },
+      { name: 'All Files', extensions: ['*'] }
+    ];
   } else {
     filters = [
       { name: 'Audio Files', extensions: ['mp3', 'm4a', 'wav', 'aac', 'flac', 'ogg', 'wma'] },
@@ -499,6 +504,217 @@ if __name__ == '__main__':
 
     } catch (error) {
       reject(new Error(`마크다운 PDF 변환 실패: ${error.message}`));
+    }
+  });
+});
+
+// ==================== XLSX 번역 기능 ====================
+
+// Ollama 연결 확인
+ipcMain.handle('check-ollama', async () => {
+  return new Promise((resolve) => {
+    try {
+      const http = require('http');
+      const options = {
+        hostname: 'localhost',
+        port: 11434,
+        path: '/api/tags',
+        method: 'GET',
+        timeout: 5000
+      };
+
+      const req = http.request(options, (res) => {
+        if (res.statusCode === 200) {
+          let data = '';
+          res.on('data', (chunk) => {
+            data += chunk;
+          });
+          res.on('end', () => {
+            try {
+              const json = JSON.parse(data);
+              const models = json.models || [];
+              const modelNames = models.map(m => m.name || '').filter(n => n);
+              resolve({ connected: true, models: modelNames });
+            } catch (e) {
+              resolve({ connected: false, error: 'JSON 파싱 오류' });
+            }
+          });
+        } else {
+          resolve({ connected: false, error: `서버 응답 오류 (status: ${res.statusCode})` });
+        }
+      });
+
+      req.on('timeout', () => {
+        req.destroy();
+        resolve({ connected: false, error: '응답 시간 초과' });
+      });
+
+      req.on('error', (err) => {
+        resolve({ connected: false, error: '연결 실패' });
+      });
+
+      req.end();
+    } catch (err) {
+      resolve({ connected: false, error: err.message });
+    }
+  });
+});
+
+// XLSX 번역 실행
+ipcMain.handle('translate-xlsx', async (event, { inputPath, sheetCount, outputPath }) => {
+  return new Promise((resolve, reject) => {
+    // Python 스크립트 경로 (프로젝트 루트의 copy_sheets.py 사용)
+    const pythonScript = path.join(__dirname, 'copy_sheets.py');
+
+    if (!fs.existsSync(pythonScript)) {
+      reject(new Error(`Python 스크립트를 찾을 수 없습니다: ${pythonScript}`));
+      return;
+    }
+
+    // 출력 디렉토리가 없으면 생성
+    if (!fs.existsSync(outputPath)) {
+      try {
+        fs.mkdirSync(outputPath, { recursive: true });
+      } catch (err) {
+        reject(new Error(`출력 폴더 생성 실패: ${err.message}`));
+        return;
+      }
+    }
+
+    // 입력 파일을 출력 폴더로 복사
+    const inputFileName = path.basename(inputPath);
+    const tempInputPath = path.join(outputPath, inputFileName);
+
+    try {
+      fs.copyFileSync(inputPath, tempInputPath);
+    } catch (err) {
+      reject(new Error(`파일 복사 실패: ${err.message}`));
+      return;
+    }
+
+    // 명령행 인자 구성 (복사된 파일 경로 사용)
+    const args = [pythonScript, tempInputPath];
+    if (sheetCount !== 'all') {
+      args.push(sheetCount);
+    }
+
+    console.log(`Executing: python ${args.join(' ')}`);
+
+    const python = spawn('python', args, {
+      cwd: outputPath,
+      env: { ...process.env, PYTHONIOENCODING: 'utf-8' }
+    });
+
+    let stdout = '';
+    let stderr = '';
+
+    python.stdout.on('data', (data) => {
+      const output = data.toString('utf8');
+      stdout += output;
+      console.log(output);
+
+      // 진행 상황을 렌더러로 전송
+      event.sender.send('xlsx-translation-progress', output);
+    });
+
+    python.stderr.on('data', (data) => {
+      const output = data.toString('utf8');
+      stderr += output;
+      console.error(output);
+    });
+
+    python.on('close', (code) => {
+      if (code === 0) {
+        // 임시 입력 파일 삭제
+        try {
+          fs.unlinkSync(tempInputPath);
+        } catch (e) {
+          console.log('임시 파일 삭제 실패:', e.message);
+        }
+
+        // 출력 파일 경로
+        const baseNameMatch = path.basename(inputPath, path.extname(inputPath));
+        const outputFilePath = path.join(outputPath, `${baseNameMatch}_번역.xlsx`);
+
+        resolve({
+          success: true,
+          outputPath: outputFilePath,
+          stdout: stdout,
+          stderr: stderr
+        });
+      } else {
+        // 임시 파일 삭제
+        try {
+          fs.unlinkSync(tempInputPath);
+        } catch (e) {}
+
+        reject(new Error(`Python 스크립트 실행 실패 (코드: ${code})\n${stderr || stdout}`));
+      }
+    });
+
+    python.on('error', (err) => {
+      // 임시 파일 삭제
+      try {
+        fs.unlinkSync(tempInputPath);
+      } catch (e) {}
+
+      reject(new Error(`Python 실행 오류: ${err.message}`));
+    });
+  });
+});
+
+// Ollama 서버 시작
+ipcMain.handle('start-ollama', async () => {
+  return new Promise((resolve) => {
+    try {
+      if (process.platform === 'win32') {
+        // Windows: 백그라운드에서 ollama serve 실행
+        spawn('ollama', ['serve'], {
+          detached: true,
+          stdio: 'ignore',
+          shell: true
+        }).unref();
+      } else {
+        // Linux/Mac
+        spawn('ollama', ['serve'], {
+          detached: true,
+          stdio: 'ignore'
+        }).unref();
+      }
+
+      // 3초 대기 후 연결 확인
+      setTimeout(async () => {
+        const http = require('http');
+        const options = {
+          hostname: 'localhost',
+          port: 11434,
+          path: '/api/tags',
+          method: 'GET',
+          timeout: 5000
+        };
+
+        const req = http.request(options, (res) => {
+          if (res.statusCode === 200) {
+            resolve({ success: true, message: 'Ollama 서버가 시작되었습니다.' });
+          } else {
+            resolve({ success: false, message: '서버 시작 확인 실패' });
+          }
+        });
+
+        req.on('error', () => {
+          resolve({ success: false, message: '서버 연결 실패' });
+        });
+
+        req.on('timeout', () => {
+          req.destroy();
+          resolve({ success: false, message: '응답 시간 초과' });
+        });
+
+        req.end();
+      }, 3000);
+
+    } catch (err) {
+      resolve({ success: false, message: err.message });
     }
   });
 });

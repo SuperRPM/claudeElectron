@@ -18,6 +18,7 @@
         <button id="audioTab" class="tab-btn active">🎵 오디오 편집</button>
         <button id="pdfTab" class="tab-btn">📄 PDF 압축</button>
         <button id="markdownTab" class="tab-btn">📝 마크다운 변환</button>
+        <button id="xlsxTab" class="tab-btn">📊 XLSX 번역</button>
       </div>
 
       <!-- 오디오 편집 섹션 -->
@@ -181,6 +182,61 @@
 
         <!-- 상태 메시지 -->
         <div id="mdStatusMessage" class="status-message"></div>
+      </div>
+
+      <!-- XLSX 번역 섹션 -->
+      <div id="xlsxSection" class="feature-section" style="display: none;">
+        <!-- XLSX 드래그 앤 드롭 영역 -->
+        <div id="xlsxDropZone" class="drop-zone">
+          <div class="drop-icon">📊</div>
+          <p class="drop-text">XLSX 파일을 여기에 드래그하세요</p>
+          <p class="drop-hint">또는 클릭하여 파일 선택 (일본어 → 한국어 번역)</p>
+        </div>
+
+        <!-- 선택된 파일 정보 -->
+        <div id="xlsxFileInfo" class="file-info" style="display: none;">
+          <span class="file-label">선택된 파일:</span>
+          <span id="xlsxFileName" class="file-name"></span>
+        </div>
+
+        <!-- 번역 시트 개수 선택 -->
+        <div class="quality-section" id="xlsxSheetSection" style="display: none;">
+          <label>번역할 시트 개수</label>
+          <select id="sheetCountSelect" class="quality-select">
+            <option value="all" selected>전체 시트</option>
+            <option value="1">1개 시트</option>
+            <option value="2">2개 시트</option>
+            <option value="3">3개 시트</option>
+            <option value="5">5개 시트</option>
+          </select>
+        </div>
+
+        <!-- Ollama 연결 상태 -->
+        <div id="ollamaStatus" class="file-info" style="display: none; background: #e3f2fd; border-left: 4px solid #2196F3;">
+          <span class="file-label">Ollama 상태:</span>
+          <span id="ollamaStatusText" class="file-name" style="color: #1976D2;"></span>
+          <button id="startOllamaBtn" class="browse-btn" style="display: none; margin-left: 12px;">Ollama 시작</button>
+        </div>
+
+        <!-- 출력 경로 -->
+        <div class="output-section" id="xlsxOutputSection" style="display: none;">
+          <label>출력 경로</label>
+          <div class="output-path-group">
+            <input type="text" id="xlsxOutputPath" class="output-path" readonly>
+          </div>
+        </div>
+
+        <!-- 번역 버튼 -->
+        <button id="translateBtn" class="edit-btn" disabled>번역 시작</button>
+
+        <!-- 진행 상황 -->
+        <div id="xlsxProgressSection" class="progress-section" style="display: none;">
+          <div class="progress-label">번역 진행 중...</div>
+          <div class="progress-info" id="xlsxProgressInfo"></div>
+        </div>
+
+        <!-- 상태 메시지 -->
+        <div id="xlsxStatusMessage" class="status-message"></div>
       </div>
     </main>
   </div>

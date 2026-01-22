@@ -25,11 +25,21 @@ FFmpeg 기반 오디오 편집, Ghostscript 기반 PDF 압축, 마크다운 변�
 - 변환 결과 요약 표시
 - 출력: `./converted` 폴더
 
+### 📊 XLSX 번역 (일본어 → 한국어)
+- 드래그 앤 드롭으로 XLSX 파일 추가
+- Ollama AI를 사용한 자동 번역
+- translations.json 딕셔너리 기반 용어 관리
+- 시트 개수 선택 가능 (1개 ~ 전체)
+- 셀 스타일, 병합, 크기 등 완벽 복사
+- 실시간 진행 상황 표시
+- 출력: `./translated` 폴더
+
 ## 지원 형식
 
 **오디오:** MP3, M4A, WAV, AAC, FLAC, OGG, WMA 등 FFmpeg가 지원하는 모든 형식
 **문서:** PDF
 **마크다운:** MD, Markdown
+**스프레드시트:** XLSX, XLS
 
 ## 사전 요구사항
 
@@ -67,6 +77,24 @@ FFmpeg 기반 오디오 편집, Ghostscript 기반 PDF 압축, 마크다운 변�
    ```bash
    pip install markdown
    ```
+
+### Ollama & openpyxl (XLSX 번역용)
+**XLSX 일본어 → 한국어 번역을 위해 필요합니다**
+
+1. [Ollama 공식 사이트](https://ollama.ai)에서 다운로드 및 설치
+2. gemma3n:e4b 모델 설치:
+   ```bash
+   ollama pull gemma3n:e4b
+   ```
+3. openpyxl 패키지 설치:
+   ```bash
+   pip install openpyxl
+   ```
+4. 번역 스크립트 경로 확인:
+   - `C:\Users\이상용\Documents\번역스크립트\copy_sheets.py`
+   - `C:\Users\이상용\Documents\번역스크립트\translations.json`
+
+**주의:** Ollama 없이도 translations.json 딕셔너리 기반 번역은 가능합니다.
 
 ## 설치 및 실행
 
@@ -115,6 +143,24 @@ npm run build
 4. "변환 시작" 버튼 클릭
 5. 완료: `./converted` 폴더에 선택한 형식으로 저장
 6. 변환 결과 확인 (성공/실패 개수 표시)
+
+### 📊 XLSX 번역
+1. "XLSX 번역" 탭 선택
+2. XLSX 파일을 드래그하여 드롭 영역에 놓거나 클릭하여 선택
+3. Ollama 연결 상태 확인 (자동 표시)
+4. 번역할 시트 개수 선택:
+   - 전체 시트 (기본값)
+   - 1개, 2개, 3개, 5개 시트
+5. "번역 시작" 버튼 클릭
+6. 진행 상황 실시간 표시
+7. 완료: `./translated` 폴더에 `원본파일명_번역.xlsx` 형식으로 저장
+8. 번역 결과는 `translations.json`에 자동 저장되어 재사용됨
+
+**번역 동작 방식:**
+- 1단계: translations.json 딕셔너리에서 전체 문장 검색
+- 2단계: 없으면 Ollama AI로 번역 (용어 힌트 제공)
+- 3단계: 일본어가 남아있으면 딕셔너리로 단어 단위 치환
+- 4단계: 번역 결과를 딕셔너리에 자동 저장
 
 ## 기술 스택
 

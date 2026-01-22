@@ -13,5 +13,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   checkFfmpeg: () => ipcRenderer.invoke('check-ffmpeg'),
   checkGhostscript: () => ipcRenderer.invoke('check-ghostscript'),
   onFfmpegProgress: (callback) => ipcRenderer.on('ffmpeg-progress', callback),
-  getPathForFile: (file) => webUtils.getPathForFile(file)
+  getPathForFile: (file) => webUtils.getPathForFile(file),
+  checkOllama: () => ipcRenderer.invoke('check-ollama'),
+  startOllama: () => ipcRenderer.invoke('start-ollama'),
+  translateXlsx: (params) => ipcRenderer.invoke('translate-xlsx', params),
+  onXlsxProgress: (callback) => ipcRenderer.on('xlsx-translation-progress', callback)
 });

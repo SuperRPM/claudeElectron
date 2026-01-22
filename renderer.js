@@ -624,3 +624,275 @@ convertBtn.addEventListener('click', async () => {
     convertBtn.disabled = false;
   }
 });
+
+// ==================== XLSX 번역 기능 ====================
+
+let selectedXlsxFile = null;
+let xlsxOutputDirectory = null;
+
+// XLSX DOM 요소
+const xlsxTab = document.getElementById('xlsxTab');
+const xlsxSection = document.getElementById('xlsxSection');
+const xlsxDropZone = document.getElementById('xlsxDropZone');
+const xlsxFileInfo = document.getElementById('xlsxFileInfo');
+const xlsxFileName = document.getElementById('xlsxFileName');
+const xlsxSheetSection = document.getElementById('xlsxSheetSection');
+const sheetCountSelect = document.getElementById('sheetCountSelect');
+const ollamaStatus = document.getElementById('ollamaStatus');
+const ollamaStatusText = document.getElementById('ollamaStatusText');
+const startOllamaBtn = document.getElementById('startOllamaBtn');
+const xlsxOutputPath = document.getElementById('xlsxOutputPath');
+const xlsxOutputSection = document.getElementById('xlsxOutputSection');
+const translateBtn = document.getElementById('translateBtn');
+const xlsxProgressSection = document.getElementById('xlsxProgressSection');
+const xlsxProgressInfo = document.getElementById('xlsxProgressInfo');
+const xlsxStatusMessage = document.getElementById('xlsxStatusMessage');
+
+function showXlsxStatus(type, message) {
+  xlsxStatusMessage.className = 'status-message ' + type;
+  xlsxStatusMessage.innerHTML = message.replace(/\n/g, '<br>');
+  xlsxStatusMessage.style.display = 'block';
+}
+
+// 탭 전환 업데이트
+xlsxTab.addEventListener('click', () => {
+  xlsxTab.classList.add('active');
+  audioTab.classList.remove('active');
+  pdfTab.classList.remove('active');
+  markdownTab.classList.remove('active');
+  xlsxSection.style.display = 'block';
+  audioSection.style.display = 'none';
+  pdfSection.style.display = 'none';
+  markdownSection.style.display = 'none';
+
+  // Ollama 상태 확인
+  checkOllamaStatus();
+});
+
+// 기존 탭 전환에 xlsxTab 제거 추가
+audioTab.addEventListener('click', () => {
+  audioTab.classList.add('active');
+  pdfTab.classList.remove('active');
+  markdownTab.classList.remove('active');
+  xlsxTab.classList.remove('active');
+  audioSection.style.display = 'block';
+  pdfSection.style.display = 'none';
+  markdownSection.style.display = 'none';
+  xlsxSection.style.display = 'none';
+});
+
+pdfTab.addEventListener('click', () => {
+  pdfTab.classList.add('active');
+  audioTab.classList.remove('active');
+  markdownTab.classList.remove('active');
+  xlsxTab.classList.remove('active');
+  pdfSection.style.display = 'block';
+  audioSection.style.display = 'none';
+  markdownSection.style.display = 'none';
+  xlsxSection.style.display = 'none';
+});
+
+markdownTab.addEventListener('click', () => {
+  markdownTab.classList.add('active');
+  audioTab.classList.remove('active');
+  pdfTab.classList.remove('active');
+  xlsxTab.classList.remove('active');
+  markdownSection.style.display = 'block';
+  audioSection.style.display = 'none';
+  pdfSection.style.display = 'none';
+  xlsxSection.style.display = 'none';
+});
+
+// Ollama 연결 상태 확인
+async function checkOllamaStatus() {
+  try {
+    const result = await window.electronAPI.checkOllama();
+
+    ollamaStatus.style.display = 'flex';
+
+    if (result.connected) {
+      ollamaStatusText.textContent = `연결됨 (모델: ${result.models.join(', ')})`;
+      ollamaStatusText.style.color = '#1976D2';
+      ollamaStatus.style.borderLeftColor = '#2196F3';
+      ollamaStatus.style.background = '#e3f2fd';
+      startOllamaBtn.style.display = 'none';
+    } else {
+      ollamaStatusText.textContent = `연결 안됨 (${result.error}) - 딕셔너리만 사용`;
+      ollamaStatusText.style.color = '#F57C00';
+      ollamaStatus.style.borderLeftColor = '#FF9800';
+      ollamaStatus.style.background = '#fff3e0';
+      startOllamaBtn.style.display = 'inline-block';
+    }
+  } catch (error) {
+    ollamaStatus.style.display = 'flex';
+    ollamaStatusText.textContent = `확인 실패: ${error.message}`;
+    ollamaStatusText.style.color = '#D32F2F';
+    ollamaStatus.style.borderLeftColor = '#F44336';
+    ollamaStatus.style.background = '#ffebee';
+    startOllamaBtn.style.display = 'inline-block';
+  }
+}
+
+// XLSX 파일 선택 (클릭)
+xlsxDropZone.addEventListener('click', async () => {
+  const filePath = await window.electronAPI.selectFile('xlsx');
+
+  if (filePath) {
+    const fileName = filePath.split(/[\\/]/).pop();
+    const file = { path: filePath, name: fileName };
+    handleXlsxFileSelect(file);
+  }
+});
+
+// XLSX 드래그 앤 드롭
+xlsxDropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  xlsxDropZone.classList.add('drag-over');
+});
+
+xlsxDropZone.addEventListener('dragleave', () => {
+  xlsxDropZone.classList.remove('drag-over');
+});
+
+xlsxDropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  xlsxDropZone.classList.remove('drag-over');
+
+  const files = e.dataTransfer.files;
+  if (files.length > 0) {
+    const file = files[0];
+
+    try {
+      const filePath = window.electronAPI.getPathForFile(file);
+      const fileObj = { path: filePath, name: file.name };
+      handleXlsxFileSelect(fileObj);
+    } catch (err) {
+      showXlsxStatus('error', '⚠️ 파일 경로를 가져올 수 없습니다. 드롭 영역을 클릭하여 파일을 선택해주세요.');
+    }
+  }
+});
+
+// XLSX 파일 선택 처리
+async function handleXlsxFileSelect(file) {
+  // XLSX 파일 검증
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  if (ext !== 'xlsx' && ext !== 'xls') {
+    showXlsxStatus('error', '⚠️ XLSX 또는 XLS 파일만 선택할 수 있습니다.');
+    return;
+  }
+
+  let filePath = file.path;
+
+  if (!filePath) {
+    showXlsxStatus('error', '⚠️ 파일 경로를 가져올 수 없습니다. 드롭 영역을 클릭하여 파일을 선택해주세요.');
+    return;
+  }
+
+  selectedXlsxFile = filePath;
+  xlsxFileName.textContent = file.name;
+  xlsxFileInfo.style.display = 'flex';
+
+  // 시트 개수 선택 표시
+  xlsxSheetSection.style.display = 'block';
+
+  // 출력 경로 설정
+  const projectPath = await window.electronAPI.getProjectPath();
+  xlsxOutputDirectory = projectPath + (projectPath.includes('\\') ? '\\' : '/') + 'translated';
+  xlsxOutputPath.value = xlsxOutputDirectory;
+  xlsxOutputSection.style.display = 'block';
+
+  // 번역 버튼 활성화
+  translateBtn.disabled = false;
+
+  showXlsxStatus('info', '✓ XLSX 파일이 선택되었습니다. 시트 개수를 선택하고 번역을 시작하세요.\n출력: ./translated 폴더');
+}
+
+// XLSX 번역 시작
+translateBtn.addEventListener('click', async () => {
+  if (!selectedXlsxFile) {
+    showXlsxStatus('error', '⚠️ XLSX 파일을 선택해주세요.');
+    return;
+  }
+
+  if (!xlsxOutputDirectory) {
+    showXlsxStatus('error', '⚠️ 출력 경로를 선택해주세요.');
+    return;
+  }
+
+  // UI 상태 변경
+  translateBtn.disabled = true;
+  xlsxProgressSection.style.display = 'block';
+  xlsxStatusMessage.style.display = 'none';
+  xlsxProgressInfo.textContent = '번역 초기화 중...';
+
+  const sheetCount = sheetCountSelect.value;
+
+  try {
+    showXlsxStatus('info', '⏳ XLSX 번역 중입니다. 잠시만 기다려주세요...');
+
+    // XLSX 번역 실행
+    const result = await window.electronAPI.translateXlsx({
+      inputPath: selectedXlsxFile,
+      sheetCount: sheetCount,
+      outputPath: xlsxOutputDirectory
+    });
+
+    // 완료
+    xlsxProgressSection.style.display = 'none';
+
+    showXlsxStatus('success',
+      `✅ 번역이 완료되었습니다!\n` +
+      `출력 파일: ${result.outputPath}`
+    );
+
+    // 출력 폴더 열기 버튼 추가
+    const openFolderBtn = document.createElement('button');
+    openFolderBtn.textContent = '📁 출력 폴더 열기';
+    openFolderBtn.className = 'browse-btn';
+    openFolderBtn.style.marginTop = '12px';
+    openFolderBtn.onclick = () => {
+      window.electronAPI.openFolder(result.outputPath);
+    };
+
+    xlsxStatusMessage.appendChild(document.createElement('br'));
+    xlsxStatusMessage.appendChild(openFolderBtn);
+
+  } catch (error) {
+    console.error(error);
+    showXlsxStatus('error', `❌ 번역 실패: ${error.message}`);
+    xlsxProgressSection.style.display = 'none';
+  } finally {
+    translateBtn.disabled = false;
+  }
+});
+
+// XLSX 번역 진행 상황 수신
+window.electronAPI.onXlsxProgress((event, output) => {
+  // 진행 상황 텍스트 업데이트
+  xlsxProgressInfo.textContent = output.split('\n').slice(-5).join('\n'); // 최근 5줄만 표시
+});
+
+// Ollama 시작 버튼 핸들러
+startOllamaBtn.addEventListener('click', async () => {
+  startOllamaBtn.disabled = true;
+  startOllamaBtn.textContent = 'Ollama 시작 중...';
+
+  try {
+    const result = await window.electronAPI.startOllama();
+
+    if (result.success) {
+      showXlsxStatus('success', '✅ Ollama가 시작되었습니다! AI 번역을 사용할 수 있습니다.');
+      // 상태 다시 확인
+      await checkOllamaStatus();
+    } else {
+      showXlsxStatus('error', `❌ Ollama 시작 실패: ${result.error}`);
+      startOllamaBtn.disabled = false;
+      startOllamaBtn.textContent = 'Ollama 시작';
+    }
+  } catch (error) {
+    showXlsxStatus('error', `❌ Ollama 시작 중 오류: ${error.message}`);
+    startOllamaBtn.disabled = false;
+    startOllamaBtn.textContent = 'Ollama 시작';
+  }
+});
